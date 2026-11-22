@@ -1,0 +1,9 @@
+{
+  "name": "BDS Advertising",
+  "short_name": "BDS",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f2ea",
+  "theme_color": "#f6f2ea"
+}
