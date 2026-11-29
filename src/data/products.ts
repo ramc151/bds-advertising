@@ -40,7 +40,8 @@ export interface Product {
 
 const u = (id: string) => `https://images.unsplash.com/${id}`;
 
-export const products: Product[] = [
+/** Built-in portfolio — fallback when Supabase is not available. */
+export const fallbackProducts: Product[] = [
   // ───────────── BAGS ─────────────
   {
     id: 'canvas-shopping-tote',
@@ -1155,4 +1156,3 @@ export const products: Product[] = [
   },
 ];
 
-export const productById = (id: string) => products.find((p) => p.id === id);

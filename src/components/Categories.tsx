@@ -1,33 +1,30 @@
-import { ArrowUpRight, Backpack, Gift, Newspaper, Shirt, Signpost } from 'lucide-react';
-import { products } from '../data/products';
-import { categoryLabels, categoryOrder, subcategories, type Category, type Subcategory } from '../data/categories';
+import { ArrowUpRight } from 'lucide-react';
+import { useCatalog } from '../data/catalog';
+import type { Category, Subcategory } from '../data/categories';
+import { categoryIcon, countWord } from '../lib/icons';
 import { imageUrl } from '../lib/utils';
 
 interface Props {
   onSelect: (category: Category, sub: Subcategory | null) => void;
 }
 
-const groupInfo: Record<Category, { lead: string; Icon: typeof Shirt }> = {
-  bags: { lead: 'Totes, backpacks, laptop bags, travel bags and handbags — made to order with your logo.', Icon: Backpack },
-  tshirts: { lead: 'Printed tees, round necks, polos, hoodies and uniforms in any colour, GSM and size range.', Icon: Shirt },
-  signage: { lead: 'Star flex, banners, hoardings and standees — printed fast, in any size, from a single piece.', Icon: Signpost },
-  print: { lead: 'Leaflets, flyers, brochures and posters on the paper and GSM that suits your budget.', Icon: Newspaper },
-  gifts: { lead: 'Corporate gifts, hampers, mugs, bottles, diaries, trophies — or any custom gift you need, branded with your logo.', Icon: Gift },
-};
-
 export function Categories({ onSelect }: Props) {
+  const { categories, subcategories, products } = useCatalog();
+  // Only show categories that have at least one sub-category.
+  const visible = categories.filter((c) => subcategories.some((s) => s.category === c.id));
+  if (!visible.length) return null;
   return (
     <section className="section section--tint" id="categories" aria-labelledby="categories-title">
       <div className="container">
         <div className="section__head">
           <p className="eyebrow"><span className="dot" /> What we make</p>
-          <h2 id="categories-title" className="section__title">Five product families, many styles.</h2>
+          <h2 id="categories-title" className="section__title">{countWord(visible.length)} product {visible.length === 1 ? 'family' : 'families'}, many styles.</h2>
           <p className="section__lead">Pick a category to jump straight to the work we’ve delivered in it.</p>
         </div>
 
         <div className="cat-groups">
-          {categoryOrder.map((id) => {
-            const { lead, Icon } = groupInfo[id];
+          {visible.map(({ id, label, lead, icon }) => {
+            const Icon = categoryIcon(icon);
             const subs = subcategories.filter((s) => s.category === id);
             const total = products.filter((p) => p.category === id).length;
             return (
@@ -35,8 +32,8 @@ export function Categories({ onSelect }: Props) {
                 <header className="cat-group__head">
                   <span className="cat-group__icon"><Icon size={22} /></span>
                   <div>
-                    <h3>{categoryLabels[id]}</h3>
-                    <p>{lead}</p>
+                    <h3>{label}</h3>
+                    {lead && <p>{lead}</p>}
                   </div>
                   <button type="button" className="link-btn" onClick={() => onSelect(id, null)}>
                     View all {total} <ArrowUpRight size={16} />

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Calculator, ChevronLeft, ChevronRight, Link2, Check, X, Mail } from 'lucide-react';
 import type { Product } from '../data/products';
-import { categoryLabels, subcategoryById } from '../data/categories';
-import { site } from '../config/site';
+import { useCatalog } from '../data/catalog';
 import { formatNumber, imageSrcSet, imageUrl, mailtoLink, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
 
@@ -65,7 +64,8 @@ function ModalBody({ product, onClose, onStep, onCheckPrice }: { product: Produc
     return () => window.removeEventListener('keydown', onKey);
   }, [onStep]);
 
-  const sub = subcategoryById[product.subcategory];
+  const { site, categoryLabels, subcategoryById } = useCatalog();
+  const sub = subcategoryById[product.subcategory] ?? { label: '' };
   const enquiry = `Hi ${site.name}, I saw "${product.title}" (${sub.label}) on your website. I'd like something similar.\n\nQuantity / size needed:\nMy logo/brand: \nRequired by (date): `;
 
   const share = async () => {

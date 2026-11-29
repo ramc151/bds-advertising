@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { filterProducts, type CategoryFilter } from '../lib/filter';
-import { products } from '../data/products';
-import { categoryLabels, categoryOrder, subcategories, type Category, type Subcategory } from '../data/categories';
+import { useCatalog } from '../data/catalog';
+import type { Category, Subcategory } from '../data/categories';
 import { ProductCard } from './ProductCard';
 
 interface Props {
@@ -14,6 +14,8 @@ interface Props {
 const PAGE = 12;
 
 export function WorkGallery({ category, sub, onFilter, onOpen }: Props) {
+  const catalog = useCatalog();
+  const { products, categoryLabels, categoryOrder, subcategories } = catalog;
   const [limit, setLimit] = useState(PAGE);
   const [lastFilter, setLastFilter] = useState(`${category}|${sub}`);
 
@@ -24,7 +26,7 @@ export function WorkGallery({ category, sub, onFilter, onOpen }: Props) {
     setLimit(PAGE);
   }
 
-  const filtered = useMemo(() => filterProducts({ category, sub }), [category, sub]);
+  const filtered = useMemo(() => filterProducts(catalog, { category, sub }), [catalog, category, sub]);
 
   const tabs: { id: CategoryFilter; label: string; count: number }[] = [
     { id: 'all', label: 'All work', count: products.length },
@@ -32,7 +34,7 @@ export function WorkGallery({ category, sub, onFilter, onOpen }: Props) {
       id: c,
       label: categoryLabels[c],
       count: products.filter((p) => p.category === c).length,
-    })),
+    })).filter((t) => t.count > 0 || t.id === category),
   ];
 
   const chips = category === 'all' ? [] : subcategories.filter((s) => s.category === category);

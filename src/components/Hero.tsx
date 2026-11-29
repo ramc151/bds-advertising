@@ -1,17 +1,13 @@
 import { ArrowRight, Calculator } from 'lucide-react';
-import { site } from '../config/site';
-import { products } from '../data/products';
-import { subcategories } from '../data/categories';
+import { useCatalog } from '../data/catalog';
 import { compactNumber, imageSrcSet, imageUrl, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
 
-const heroImages = {
-  main: 'https://images.unsplash.com/photo-1562157873-818bc0726f68',
-  top: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62',
-  bottom: 'https://images.unsplash.com/photo-1612332883331-e8ea07a15f14',
-};
 
 export function Hero() {
+  const { site, products, subcategories } = useCatalog();
+  const [main, top, bottom] = site.heroImages;
+  const heroImages = { main, top, bottom };
   // Only count items measured in pieces (hoardings etc. are counted separately).
   const units = products.reduce((sum, p) => sum + (p.unit ? 0 : p.quantity), 0);
   const years = site.foundedYear ? new Date().getFullYear() - site.foundedYear : 0;

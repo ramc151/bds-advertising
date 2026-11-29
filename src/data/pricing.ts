@@ -54,7 +54,7 @@ export interface PricedProduct {
 /** GST % added on top of the price. Set to 0 to hide GST. */
 export const GST_RATE = 18;
 
-export const pricing: Record<Subcategory, PricedProduct> = {
+export const pricing: Partial<Record<Subcategory, PricedProduct>> = {
   // ───────────── BAGS ─────────────
   'tote-bags': {
     unit: 'pcs', minQty: 100, quickQty: [100, 250, 500, 1000, 5000],
@@ -353,3 +353,19 @@ export const pricing: Record<Subcategory, PricedProduct> = {
     ],
   },
 };
+
+/**
+ * Price list for a sub-category. Sub-categories without a price list
+ * (e.g. new ones added in the admin panel) get a "price on request" form,
+ * where the customer describes what they need and sends it on WhatsApp.
+ */
+export function pricingFor(sub: Subcategory): PricedProduct {
+  return (
+    pricing[sub] ?? {
+      unit: 'pcs',
+      minQty: 1,
+      quickQty: [10, 50, 100, 500, 1000],
+      options: [{ id: 'request', label: 'Tell us what you need', tiers: [], custom: true }],
+    }
+  );
+}

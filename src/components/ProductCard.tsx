@@ -1,6 +1,6 @@
 import { Images } from 'lucide-react';
 import type { Product } from '../data/products';
-import { subcategoryById } from '../data/categories';
+import { useCatalog } from '../data/catalog';
 import { formatNumber, imageSrcSet, imageUrl } from '../lib/utils';
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
 }
 
 export function ProductCard({ product, onOpen }: Props) {
+  const { subcategoryById } = useCatalog();
   const photoCount = 1 + (product.gallery?.length ?? 0);
   return (
     <article className="card">
@@ -24,7 +25,7 @@ export function ProductCard({ product, onOpen }: Props) {
             width={600}
             height={720}
           />
-          <span className="card__tag">{subcategoryById[product.subcategory].label}</span>
+          <span className="card__tag">{subcategoryById[product.subcategory]?.label}</span>
           {photoCount > 1 && (
             <span className="card__photos" aria-label={`${photoCount} photos`}>
               <Images size={14} /> {photoCount}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, X, Phone } from 'lucide-react';
-import { site } from '../config/site';
+import { useCatalog } from '../data/catalog';
 import { whatsappLink } from '../lib/utils';
 import { Logo, WhatsAppIcon } from './BrandIcons';
 
@@ -15,6 +15,7 @@ const links = [
 ];
 
 export function Header() {
+  const { site } = useCatalog();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 

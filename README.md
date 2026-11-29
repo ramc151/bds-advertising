@@ -41,6 +41,17 @@ The current photos are free stock images from Unsplash, used as placeholders.
 - Quote form that sends the enquiry to WhatsApp or email, so no backend is needed
 - Mobile-first, responsive layout, accessible (keyboard support, focus states, reduced motion) and SEO tags
 
+## Content from the admin panel (Supabase + Cloudinary)
+
+All content (business details, categories, items, images) is managed in the **admin panel** (`../bds-admin`). The website loads it from Supabase when a visitor opens the page, so changes appear without a rebuild.
+
+1. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public anon/publishable key, **never** the service-role key).
+2. Rebuild and redeploy once.
+
+**Fallbacks:** if Supabase can't be reached, the website shows the last content it loaded in that browser, then the built-in content in `src/data/*.ts` and `src/config/site.ts`. Any business detail left empty in the admin uses the value from `src/config/site.ts`. Without a `.env`, the website runs entirely on the built-in content.
+
+See `../bds-admin/README.md` for the full setup.
+
 ## Deploy
 
 Upload the contents of `dist/` to any static host:

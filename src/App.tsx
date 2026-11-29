@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Categories } from './components/Categories';
@@ -8,21 +8,30 @@ import { Printing, Materials, Process, WhyUs, FAQ } from './components/InfoSecti
 import { Contact } from './components/Contact';
 import { PriceCalculator } from './components/PriceCalculator';
 import { Footer, WhatsAppFab } from './components/Footer';
-import { productById, type Product } from './data/products';
+import type { Product } from './data/products';
+import { loadCatalog, useCatalog } from './data/catalog';
 import type { Category, Subcategory } from './data/categories';
-import { site } from './config/site';
-import { buildUrl, filterProducts, readUrlState, type CategoryFilter, type Filter } from './lib/filter';
+import { buildUrl, filterProducts, readUrlState, sanitizeFilter, type CategoryFilter, type Filter } from './lib/filter';
 import { scrollToId } from './lib/utils';
 
 const baseTitle = document.title;
 
 export default function App() {
+  const catalog = useCatalog();
   const [initial] = useState(readUrlState);
-  const [filter, setFilter] = useState<Filter>({ category: initial.category, sub: initial.sub });
+  const [rawFilter, setFilter] = useState<Filter>({ category: initial.category, sub: initial.sub });
   const [openId, setOpenId] = useState<string | null>(initial.productId);
+  // Filter values are checked against the live catalog (which may load after the URL is read).
+  const filter = useMemo(() => sanitizeFilter(catalog, rawFilter), [catalog, rawFilter]);
 
-  const openProduct = openId ? productById(openId) ?? null : null;
-  const [calcSub, setCalcSub] = useState<Subcategory>('printed-tees');
+  const openProduct = openId ? catalog.productById(openId) ?? null : null;
+  const [calcSubRaw, setCalcSub] = useState<Subcategory>('printed-tees');
+  const calcSub = catalog.subcategoryById[calcSubRaw] ? calcSubRaw : catalog.subcategories[0]?.id ?? '';
+
+  // Load the latest content from Supabase (falls back to cached / built-in content).
+  useEffect(() => {
+    loadCatalog();
+  }, []);
 
   // Keep state in sync with browser back / forward.
   useEffect(() => {
@@ -39,8 +48,8 @@ export default function App() {
 
   // Page title reflects the open product (better sharing & history).
   useEffect(() => {
-    document.title = openProduct ? `${openProduct.title} — ${site.name}` : baseTitle;
-  }, [openProduct]);
+    document.title = openProduct ? `${openProduct.title} — ${catalog.site.name}` : baseTitle;
+  }, [openProduct, catalog.site.name]);
 
   const changeFilter = useCallback((category: CategoryFilter, sub: Subcategory | null) => {
     const next = { category, sub };
@@ -76,13 +85,14 @@ export default function App() {
   const step = useCallback(
     (dir: 1 | -1) => {
       if (!openId) return;
-      const list = filterProducts(filter);
+      const list = filterProducts(catalog, filter);
+      if (!list.length) return;
       const i = list.findIndex((p) => p.id === openId);
       const next = list[(i + dir + list.length) % list.length];
       window.history.replaceState(window.history.state, '', buildUrl(filter, next.id));
       setOpenId(next.id);
     },
-    [filter, openId],
+    [catalog, filter, openId],
   );
 
   // From a product popup: close it, pre-select that product in the calculator and scroll there.
@@ -123,7 +133,7 @@ export default function App() {
       <main>
         <Hero />
         <WorkGallery category={filter.category} sub={filter.sub} onFilter={changeFilter} onOpen={open} />
-        <PriceCalculator sub={calcSub} onSubChange={setCalcSub} />
+        {calcSub && <PriceCalculator sub={calcSub} onSubChange={setCalcSub} />}
         <Categories onSelect={selectAndScroll} />
         <Printing />
         <Materials />

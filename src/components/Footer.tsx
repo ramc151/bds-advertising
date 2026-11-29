@@ -1,18 +1,20 @@
 import { ArrowUp } from 'lucide-react';
-import { site } from '../config/site';
-import { subcategories, type Category, type Subcategory } from '../data/categories';
+import { useCatalog } from '../data/catalog';
+import type { Category, Subcategory } from '../data/categories';
 import { whatsappLink } from '../lib/utils';
-import { FacebookIcon, InstagramIcon, LinkedinIcon, Logo, WhatsAppIcon } from './BrandIcons';
+import { FacebookIcon, InstagramIcon, LinkedinIcon, Logo, WhatsAppIcon, YoutubeIcon } from './BrandIcons';
 
 interface Props {
   onSelect: (category: Category, sub: Subcategory | null) => void;
 }
 
 export function Footer({ onSelect }: Props) {
+  const { site, categories, subcategories } = useCatalog();
   const socials = [
     { href: site.social.instagram, label: 'Instagram', Icon: InstagramIcon },
     { href: site.social.facebook, label: 'Facebook', Icon: FacebookIcon },
     { href: site.social.linkedin, label: 'LinkedIn', Icon: LinkedinIcon },
+    { href: site.social.youtube, label: 'YouTube', Icon: YoutubeIcon },
   ].filter((s) => s.href);
 
   const col = (category: Category) =>
@@ -48,26 +50,14 @@ export function Footer({ onSelect }: Props) {
               </div>
             )}
           </div>
-          <div>
-            <h3>Bags</h3>
-            <ul>{col('bags')}</ul>
-          </div>
-          <div>
-            <h3>T-Shirts</h3>
-            <ul>{col('tshirts')}</ul>
-          </div>
-          <div>
-            <h3>Flex & Signage</h3>
-            <ul>{col('signage')}</ul>
-          </div>
-          <div>
-            <h3>Leaflets & Posters</h3>
-            <ul>{col('print')}</ul>
-          </div>
-          <div>
-            <h3>Gifts</h3>
-            <ul>{col('gifts')}</ul>
-          </div>
+          {categories
+            .filter((c) => subcategories.some((s) => s.category === c.id))
+            .map((c) => (
+              <div key={c.id}>
+                <h3>{c.label}</h3>
+                <ul>{col(c.id)}</ul>
+              </div>
+            ))}
           <div>
             <h3>Contact</h3>
             <ul>
@@ -89,6 +79,7 @@ export function Footer({ onSelect }: Props) {
 }
 
 export function WhatsAppFab() {
+  const { site } = useCatalog();
   return (
     <a
       className="fab"

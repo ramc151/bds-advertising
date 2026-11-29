@@ -6,8 +6,8 @@ import {
   Plus,
 } from 'lucide-react';
 import { useState } from 'react';
-import { site } from '../config/site';
-import { categoryLabels, categoryOrder, flexMaterials, paperMaterials, subcategories, type Category, type MaterialInfo } from '../data/categories';
+import { useCatalog } from '../data/catalog';
+import { flexMaterials, paperMaterials, type Category, type MaterialInfo } from '../data/categories';
 
 /* ───────────── Printing & branding methods ───────────── */
 
@@ -52,7 +52,10 @@ export function Printing() {
 /* ───────────── Materials, GSM & minimum order ───────────── */
 
 export function Materials() {
-  const [tab, setTab] = useState<Category>('signage');
+  const { categoryLabels, categoryOrder: allCategories, subcategories } = useCatalog();
+  const categoryOrder = allCategories.filter((c) => subcategories.some((s) => s.category === c));
+  const [tabRaw, setTab] = useState<Category>('signage');
+  const tab = categoryOrder.includes(tabRaw) ? tabRaw : categoryOrder[0] ?? '';
   const rows = subcategories.filter((s) => s.category === tab);
 
   return (
@@ -195,6 +198,7 @@ const industries = [
 ];
 
 export function WhyUs() {
+  const { site } = useCatalog();
   return (
     <section className="section section--tint" aria-labelledby="why-title">
       <div className="container why">

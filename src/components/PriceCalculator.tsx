@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Check, Minus, Plus, TrendingDown } from 'lucide-react';
-import { site } from '../config/site';
-import { categoryLabels, categoryOrder, subcategories, subcategoryById, type Category, type Subcategory } from '../data/categories';
-import { products } from '../data/products';
-import { GST_RATE, pricing, type PricedProduct, type PriceOption, type Tier } from '../data/pricing';
+import { useCatalog } from '../data/catalog';
+import type { Category, Subcategory } from '../data/categories';
+import { GST_RATE, pricingFor, type PricedProduct, type PriceOption, type Tier } from '../data/pricing';
 import { calculate, formatINR } from '../lib/price';
 import { formatNumber, imageUrl, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
@@ -13,10 +12,11 @@ interface Props {
   onSubChange: (sub: Subcategory) => void;
 }
 
-const coverFor = (sub: Subcategory) => products.find((p) => p.subcategory === sub)?.image;
-
 export function PriceCalculator({ sub, onSubChange }: Props) {
-  const family = subcategoryById[sub].category;
+  const { subcategories, subcategoryById, categoryLabels, categoryOrder: allCategories, products } = useCatalog();
+  const categoryOrder = allCategories.filter((c) => subcategories.some((s) => s.category === c));
+  const coverFor = (id: Subcategory) => products.find((p) => p.subcategory === id)?.image;
+  const family = subcategoryById[sub]?.category;
   const familySubs = subcategories.filter((s) => s.category === family);
 
   const pickFamily = (c: Category) => {
@@ -77,7 +77,7 @@ export function PriceCalculator({ sub, onSubChange }: Props) {
             </fieldset>
 
             {/* Everything below resets when the product changes. */}
-            <CalcBody key={sub} sub={sub} product={pricing[sub]} />
+            <CalcBody key={sub} sub={sub} product={pricingFor(sub)} />
         </div>
       </div>
     </section>
@@ -85,6 +85,7 @@ export function PriceCalculator({ sub, onSubChange }: Props) {
 }
 
 function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }) {
+  const { site, categoryLabels, subcategoryById } = useCatalog();
   const meta = subcategoryById[sub];
   const isArea = product.unit === 'sqft';
   const [optionId, setOptionId] = useState(product.options[0].id);
@@ -109,7 +110,7 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
   const size = { w: Number(w) || 0, h: Number(h) || 0 };
   const qtyError = qty < minQty ? `Minimum order is ${formatNumber(minQty)} ${isArea ? 'piece' : 'pcs'}` : '';
   const sizeError = isArea && (size.w <= 0 || size.h <= 0) ? 'Enter width and height in feet' : '';
-  const giftError = isCustom && giftText.trim().length < 3 ? 'Tell us which gift you need' : '';
+  const giftError = isCustom && giftText.trim().length < 3 ? 'Tell us what you need' : '';
   const valid = !qtyError && !sizeError && !giftError;
   // Custom requests have no fixed price — show totals only when a budget is given.
   const hasPrice = !isCustom || budget > 0;
@@ -132,7 +133,7 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
     `Hi ${site.name}, I'd like to order:`,
     '',
     `*Product:* ${meta.label} (${categoryLabels[meta.category]})`,
-    isCustom ? `*Gift needed:* ${giftText.trim()}` : `*Type:* ${option.label}`,
+    isCustom ? `*Requirement:* ${giftText.trim()}` : `*Type:* ${option.label}`,
     chosenAddons.length ? `*Extras:* ${chosenAddons.map((a) => a.label).join(', ')}` : null,
     isArea ? `*Size:* ${size.w} × ${size.h} ft (${formatNumber(quote.areaPerPiece)} sq ft each)` : null,
     `*Quantity:* ${formatNumber(qty)} ${isArea ? (qty === 1 ? 'piece' : 'pieces') : 'pcs'}`,
@@ -180,7 +181,7 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
               <textarea
                 id="calc-gift"
                 rows={3}
-                placeholder="e.g. Wireless chargers with logo, or a gift box with mug + diary + pen"
+                placeholder={meta.category === 'gifts' ? 'e.g. Wireless chargers with logo, or a gift box with mug + diary + pen' : 'Describe the item, size, material, colours and branding'}
                 value={giftText}
                 onChange={(e) => setGiftText(e.target.value)}
                 aria-invalid={!!giftError && giftText.length > 0}
@@ -302,7 +303,7 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
         <p className="calc__summary-title"><Calculator size={16} /> Your estimate</p>
         <p className="calc__product">{meta.label}</p>
         <p className="calc__option">
-          {isCustom ? giftText.trim() || 'Custom gift request' : option.label}
+          {isCustom ? giftText.trim() || 'Custom request' : option.label}
           {chosenAddons.length > 0 && <> · {chosenAddons.map((a) => a.label).join(', ')}</>}
         </p>
 
@@ -345,7 +346,7 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
           aria-disabled={!valid}
           onClick={(e) => !valid && e.preventDefault()}
         >
-          <WhatsAppIcon size={18} /> {isCustom ? 'Send gift request on WhatsApp' : 'Send order on WhatsApp'}
+          <WhatsAppIcon size={18} /> {isCustom ? 'Send request on WhatsApp' : 'Send order on WhatsApp'}
         </a>
         <p className="calc__disclaimer">
           Estimated price. Final price is confirmed after checking your design, colours and

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react';
-import { site } from '../config/site';
-import { categoryLabels, categoryOrder, subcategories } from '../data/categories';
+import { useCatalog } from '../data/catalog';
 import { mailtoLink, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
 
@@ -17,6 +16,7 @@ interface FormState {
 const empty: FormState = { name: '', company: '', phone: '', product: '', quantity: '', message: '' };
 
 export function Contact() {
+  const { site, categoryLabels, categoryOrder, subcategories } = useCatalog();
   const [form, setForm] = useState<FormState>(empty);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
 

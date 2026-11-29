@@ -5,7 +5,29 @@
  *  WhatsApp buttons is read from here.
  * ─────────────────────────────────────────────────────────────
  */
-export const site = {
+export interface SiteConfig {
+  name: string;
+  shortName: string;
+  tagline: string;
+  url: string;
+  phoneDisplay: string;
+  phoneLink: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  mapsUrl: string;
+  hours: string;
+  foundedYear: number;
+  social: { instagram: string; facebook: string; linkedin: string; youtube: string };
+  /** Hero collage: [large, top-right, bottom-right]. */
+  heroImages: string[];
+}
+
+/**
+ * FALLBACK business details. Values saved in the admin panel (Supabase)
+ * override these; any field left empty in the admin falls back to the value here.
+ */
+export const fallbackSite: SiteConfig = {
   name: 'BDS Advertising',
   shortName: 'BDS',
   tagline: 'Custom printed bags, t-shirts, flex, banners, hoardings, standees, leaflets, posters & corporate gifts for brands, events and teams.',
@@ -36,5 +58,13 @@ export const site = {
     instagram: '',
     facebook: '',
     linkedin: '',
+    youtube: '',
   },
-} as const;
+
+  /** Hero collage images: [large, top-right, bottom-right]. Can be changed in the admin. */
+  heroImages: [
+    'https://images.unsplash.com/photo-1562157873-818bc0726f68',
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62',
+    'https://images.unsplash.com/photo-1612332883331-e8ea07a15f14',
+  ],
+};

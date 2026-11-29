@@ -5,31 +5,11 @@
  *  section of the site. Update them to match your own terms.
  * ─────────────────────────────────────────────────────────────
  */
-export type Category = 'bags' | 'tshirts' | 'signage' | 'print' | 'gifts';
+/** Category (product family) id, e.g. "bags". */
+export type Category = string;
 
-export type Subcategory =
-  | 'tote-bags'
-  | 'laptop-bags'
-  | 'backpacks'
-  | 'travel-bags'
-  | 'handbags'
-  | 'printed-tees'
-  | 'round-neck'
-  | 'polo'
-  | 'hoodies'
-  | 'corporate-tees'
-  | 'flex-printing'
-  | 'banners'
-  | 'hoardings'
-  | 'standees'
-  | 'leaflets'
-  | 'brochures'
-  | 'posters'
-  | 'gift-hampers'
-  | 'drinkware'
-  | 'stationery-gifts'
-  | 'awards'
-  | 'custom-gifts';
+/** Sub-category id, e.g. "tote-bags". */
+export type Subcategory = string;
 
 export interface SubcategoryMeta {
   id: Subcategory;
@@ -46,17 +26,26 @@ export interface SubcategoryMeta {
   leadTime: string;
 }
 
-export const categoryLabels: Record<Category, string> = {
-  bags: 'Bags',
-  tshirts: 'T-Shirts',
-  signage: 'Flex & Signage',
-  print: 'Leaflets & Posters',
-  gifts: 'Gifts',
-};
+export interface CategoryInfo {
+  id: Category;
+  label: string;
+  /** Short description shown on the category card. */
+  lead: string;
+  /** Icon name — see CATEGORY_ICONS in components/Categories.tsx. */
+  icon: string;
+}
 
-export const categoryOrder: Category[] = ['bags', 'tshirts', 'signage', 'print', 'gifts'];
+/** Built-in categories — used when Supabase is not configured or unreachable. */
+export const fallbackCategories: CategoryInfo[] = [
+  { id: 'bags', label: 'Bags', lead: 'Totes, backpacks, laptop bags, travel bags and handbags — made to order with your logo.', icon: 'backpack' },
+  { id: 'tshirts', label: 'T-Shirts', lead: 'Printed tees, round necks, polos, hoodies and uniforms in any colour, GSM and size range.', icon: 'shirt' },
+  { id: 'signage', label: 'Flex & Signage', lead: 'Star flex, banners, hoardings and standees — printed fast, in any size, from a single piece.', icon: 'signpost' },
+  { id: 'print', label: 'Leaflets & Posters', lead: 'Leaflets, flyers, brochures and posters on the paper and GSM that suits your budget.', icon: 'newspaper' },
+  { id: 'gifts', label: 'Gifts', lead: 'Corporate gifts, hampers, mugs, bottles, diaries, trophies — or any custom gift you need, branded with your logo.', icon: 'gift' },
+];
 
-export const subcategories: SubcategoryMeta[] = [
+/** Built-in sub-categories — fallback when Supabase is not available. */
+export const fallbackSubcategories: SubcategoryMeta[] = [
   // Bags
   { id: 'tote-bags', category: 'bags', label: 'Tote & Shopping Bags', blurb: 'Canvas, cotton, jute and non-woven bags for retail and events', moq: '100 pcs', gsm: 'Non-woven 60–120 GSM · Cotton 140–180 GSM · Canvas 280–400 GSM', sizes: '10×12" to 16×18"', leadTime: '7–10 days' },
   { id: 'laptop-bags', category: 'bags', label: 'Laptop & Office Bags', blurb: 'Padded backpacks and totes for onboarding kits and teams', moq: '50 pcs', gsm: '600D / 900D / 1680D polyester', sizes: '14", 15.6", 17" laptops', leadTime: '12–18 days' },
@@ -86,9 +75,6 @@ export const subcategories: SubcategoryMeta[] = [
   { id: 'custom-gifts', category: 'gifts', label: 'Keychains & Custom Gifts', blurb: 'Keychains, card holders — or any other gift you need', moq: '50 pcs (ask for less)', gsm: 'Leather · metal · acrylic · any item', sizes: 'As per your requirement', leadTime: 'Depends on the item' },
 ];
 
-export const subcategoryById = Object.fromEntries(
-  subcategories.map((s) => [s.id, s]),
-) as Record<Subcategory, SubcategoryMeta>;
 
 export interface MaterialInfo {
   name: string;
