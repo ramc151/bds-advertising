@@ -1,4 +1,5 @@
 import type { Subcategory } from './categories';
+import type { Product } from './products';
 
 /**
  * ─────────────────────────────────────────────────────────────
@@ -28,6 +29,10 @@ export interface PriceOption {
    * need and (optionally) a budget per piece; the request goes to WhatsApp.
    */
   custom?: boolean;
+  /** Overrides the product unit for this option (items priced in the admin). */
+  unit?: 'pcs' | 'sqft';
+  /** Minimum pieces for this option (items priced in the admin). */
+  minQty?: number;
 }
 
 export interface PriceAddon {
@@ -354,14 +359,46 @@ export const pricing: Partial<Record<Subcategory, PricedProduct>> = {
   },
 };
 
+const QUICK = [1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000];
+
+/** Calculator option for an item priced in the admin panel. */
+function itemOption(p: Product): PriceOption {
+  const unit = p.priceUnit ?? 'pcs';
+  const minQty = p.minQty ?? 1;
+  // For per-piece items the first tier starts at the minimum order; for sq ft it starts at 1 sq ft.
+  const tiers: Tier[] = [[unit === 'sqft' ? 1 : minQty, p.price!], ...(p.priceTiers ?? []).map((t): Tier => [t.minQty, t.price])];
+  return { id: p.id, label: p.gsm ? `${p.title} · ${p.gsm}` : p.title, tiers, unit, minQty };
+}
+
 /**
- * Price list for a sub-category. Sub-categories without a price list
- * (e.g. new ones added in the admin panel) get a "price on request" form,
- * where the customer describes what they need and sends it on WhatsApp.
+ * Price list for a sub-category, in this order:
+ *  1. Items in that sub-category that have a price set in the admin panel
+ *     (each item becomes a choice; extras & sizes still come from the built-in list).
+ *  2. The built-in price list above.
+ *  3. A "price on request" form (e.g. new sub-categories without prices).
  */
-export function pricingFor(sub: Subcategory): PricedProduct {
+export function pricingFor(sub: Subcategory, products: Product[] = []): PricedProduct {
+  const builtIn = pricing[sub];
+  const priced = products.filter((p) => p.subcategory === sub && p.price && p.price > 0);
+
+  if (priced.length) {
+    const options = priced.map(itemOption);
+    const minQty = Math.min(...options.map((o) => o.minQty ?? 1));
+    const unit = options[0].unit ?? 'pcs';
+    const quick = QUICK.filter((q) => q >= minQty);
+    return {
+      unit,
+      minQty,
+      quickQty: unit === 'sqft' ? [1, 2, 5, 10, 25] : [minQty, ...quick.filter((q) => q > minQty)].slice(0, 5),
+      options: [...options, { id: 'request', label: 'Something else — tell us what you need', tiers: [], custom: true }],
+      addons: builtIn?.addons,
+      defaultSize: builtIn?.defaultSize ?? { w: 6, h: 3 },
+      sizePresets: builtIn?.sizePresets ?? [{ w: 3, h: 2 }, { w: 6, h: 3 }, { w: 8, h: 4 }, { w: 10, h: 5 }],
+    };
+  }
+
   return (
-    pricing[sub] ?? {
+    builtIn ?? {
       unit: 'pcs',
       minQty: 1,
       quickQty: [10, 50, 100, 500, 1000],

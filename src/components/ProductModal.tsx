@@ -4,6 +4,21 @@ import type { Product } from '../data/products';
 import { useCatalog } from '../data/catalog';
 import { formatNumber, imageSrcSet, imageUrl, mailtoLink, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
+import { formatINR } from '../lib/price';
+
+/** "₹160 / pc · ₹135 from 500 pcs" — empty when the item has no price. */
+function priceText(p: Product): string | undefined {
+  if (!p.price) return undefined;
+  const per = p.priceUnit === 'sqft' ? 'sq ft' : 'pc';
+  const best = p.priceTiers?.length ? p.priceTiers[p.priceTiers.length - 1] : undefined;
+  return [
+    `${formatINR(p.price)} / ${per}`,
+    best ? `${formatINR(best.price)} / ${per} from ${formatNumber(best.minQty)} ${p.priceUnit === 'sqft' ? 'sq ft' : 'pcs'}` : '',
+    'excl. GST',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 interface Props {
   product: Product | null;
@@ -92,6 +107,7 @@ function ModalBody({ product, onClose, onStep, onCheckPrice }: { product: Produc
       ['GSM / weight', product.gsm],
       ['Branding / print', product.printing],
       ['Colours', product.colours],
+      ['Price', priceText(product)],
       ['Min. order', product.moq],
       ['Year', String(product.year)],
     ] as [string, string | undefined][]

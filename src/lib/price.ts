@@ -35,8 +35,9 @@ export function calculate(
   qty: number,
   size: { w: number; h: number },
 ): Quote {
-  const areaPerPiece = product.unit === 'sqft' ? Math.max(0, size.w) * Math.max(0, size.h) : 1;
-  const measure = product.unit === 'sqft' ? areaPerPiece * qty : qty;
+  const unit = option.unit ?? product.unit;
+  const areaPerPiece = unit === 'sqft' ? Math.max(0, size.w) * Math.max(0, size.h) : 1;
+  const measure = unit === 'sqft' ? areaPerPiece * qty : qty;
   const { tier, index } = tierFor(option.tiers, measure);
   const addonRate = (product.addons ?? [])
     .filter((a) => addonIds.includes(a.id))
@@ -52,7 +53,7 @@ export function calculate(
         min: nextTier[0],
         rate: nextTier[1],
         // pieces needed to reach the next tier
-        pieces: product.unit === 'sqft' && areaPerPiece > 0 ? Math.ceil(nextTier[0] / areaPerPiece) : nextTier[0],
+        pieces: unit === 'sqft' && areaPerPiece > 0 ? Math.ceil(nextTier[0] / areaPerPiece) : nextTier[0],
       }
     : undefined;
 

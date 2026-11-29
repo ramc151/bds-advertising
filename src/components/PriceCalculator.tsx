@@ -9,10 +9,12 @@ import { WhatsAppIcon } from './BrandIcons';
 
 interface Props {
   sub: Subcategory;
+  /** Item to pre-select (from a product popup's "Check price"). */
+  item?: string | null;
   onSubChange: (sub: Subcategory) => void;
 }
 
-export function PriceCalculator({ sub, onSubChange }: Props) {
+export function PriceCalculator({ sub, item, onSubChange }: Props) {
   const { subcategories, subcategoryById, categoryLabels, categoryOrder: allCategories, products } = useCatalog();
   const categoryOrder = allCategories.filter((c) => subcategories.some((s) => s.category === c));
   const coverFor = (id: Subcategory) => products.find((p) => p.subcategory === id)?.image;
@@ -77,22 +79,30 @@ export function PriceCalculator({ sub, onSubChange }: Props) {
             </fieldset>
 
             {/* Everything below resets when the product changes. */}
-            <CalcBody key={sub} sub={sub} product={pricingFor(sub)} />
+            <CalcBody key={`${sub}:${item ?? ''}`} sub={sub} product={pricingFor(sub, products)} initialOption={item} />
         </div>
       </div>
     </section>
   );
 }
 
-function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }) {
+function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: PricedProduct; initialOption?: string | null }) {
   const { site, categoryLabels, subcategoryById } = useCatalog();
   const meta = subcategoryById[sub];
-  const isArea = product.unit === 'sqft';
-  const [optionId, setOptionId] = useState(product.options[0].id);
+  // Minimum quantity: the item's own minimum, else the option's first price tier.
+  const minFor = (o: PriceOption) =>
+    o.minQty ?? (o.custom || !o.tiers.length ? product.minQty : Math.max(product.minQty, o.tiers[0][0]));
+  const [optionId, setOptionId] = useState(() =>
+    product.options.some((o) => o.id === initialOption) ? initialOption! : product.options[0].id,
+  );
   const [addons, setAddons] = useState<string[]>([]);
-  const [qtyText, setQtyText] = useState(String(product.quickQty[isArea ? 0 : 1] ?? product.minQty));
-  const [w, setW] = useState(String(product.defaultSize?.w ?? 1));
-  const [h, setH] = useState(String(product.defaultSize?.h ?? 1));
+  const [qtyText, setQtyText] = useState(() => {
+    const o = product.options.find((x) => x.id === optionId) ?? product.options[0];
+    const area = (o.unit ?? product.unit) === 'sqft';
+    return String(Math.max(minFor(o), product.quickQty[area ? 0 : 1] ?? product.minQty));
+  });
+  const [w, setW] = useState(String(product.defaultSize?.w ?? 6));
+  const [h, setH] = useState(String(product.defaultSize?.h ?? 3));
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   // "Any other item" (custom) option
@@ -100,10 +110,9 @@ function CalcBody({ sub, product }: { sub: Subcategory; product: PricedProduct }
   const [budgetText, setBudgetText] = useState('');
 
   const option = product.options.find((o) => o.id === optionId) ?? product.options[0];
+  const isArea = (option.unit ?? product.unit) === 'sqft';
   const isCustom = !!option.custom;
   const budget = Math.max(0, Number(budgetText) || 0);
-  // Minimum quantity follows the chosen option's first price tier.
-  const minFor = (o: PriceOption) => (o.custom || !o.tiers.length ? product.minQty : Math.max(product.minQty, o.tiers[0][0]));
   const minQty = minFor(option);
 
   const qty = Math.floor(Number(qtyText)) || 0;

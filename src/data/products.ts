@@ -36,6 +36,14 @@ export interface Product {
   colours: string;
   summary: string;
   featured?: boolean;
+  /** Price per piece (or per sq ft) for the price calculator. Empty = not priced. */
+  price?: number;
+  /** What the price is for. Defaults to "pcs". */
+  priceUnit?: 'pcs' | 'sqft';
+  /** Minimum order quantity used by the calculator (pieces). */
+  minQty?: number;
+  /** Bulk prices: from this quantity (or total sq ft) the price is lower. */
+  priceTiers?: { minQty: number; price: number }[];
 }
 
 const u = (id: string) => `https://images.unsplash.com/${id}`;

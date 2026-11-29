@@ -160,6 +160,10 @@ interface ProductRow {
   material: string | null; printing: string | null; moq: string | null; gsm: string | null;
   size: string | null; colours: string | null; summary: string | null; featured: boolean;
   images: ImageRow[] | null;
+  price?: number | string | null;
+  price_unit?: string | null;
+  min_qty?: number | null;
+  price_tiers?: { min_qty: number; price: number | string }[] | null;
 }
 
 const text = (v: string | null | undefined) => (typeof v === 'string' ? v.trim() : '');
@@ -226,6 +230,22 @@ function toProduct(r: ProductRow): Product {
     colours: text(r.colours),
     summary: text(r.summary),
     featured: r.featured,
+    ...priceFields(r),
+  };
+}
+
+/** Calculator price fields (numeric columns may arrive as strings). */
+function priceFields(r: ProductRow): Pick<Product, 'price' | 'priceUnit' | 'minQty' | 'priceTiers'> {
+  const price = r.price == null || r.price === '' ? NaN : Number(r.price);
+  if (!(price > 0)) return {};
+  return {
+    price,
+    priceUnit: r.price_unit === 'sqft' ? 'sqft' : 'pcs',
+    minQty: r.min_qty && r.min_qty > 0 ? r.min_qty : undefined,
+    priceTiers: (r.price_tiers ?? [])
+      .map((t) => ({ minQty: Number(t.min_qty), price: Number(t.price) }))
+      .filter((t) => t.minQty > 0 && t.price > 0)
+      .sort((a, b) => a.minQty - b.minQty),
   };
 }
 

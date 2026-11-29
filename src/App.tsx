@@ -26,6 +26,8 @@ export default function App() {
 
   const openProduct = openId ? catalog.productById(openId) ?? null : null;
   const [calcSubRaw, setCalcSub] = useState<Subcategory>('printed-tees');
+  // Item pre-selected in the calculator (set by a product popup's "Check price").
+  const [calcItem, setCalcItem] = useState<string | null>(null);
   const calcSub = catalog.subcategoryById[calcSubRaw] ? calcSubRaw : catalog.subcategories[0]?.id ?? '';
 
   // Load the latest content from Supabase (falls back to cached / built-in content).
@@ -99,6 +101,7 @@ export default function App() {
   const checkPrice = useCallback(
     (product: Product) => {
       setCalcSub(product.subcategory);
+      setCalcItem(product.id);
       close();
       setTimeout(() => scrollToId('price'), 150);
     },
@@ -133,7 +136,16 @@ export default function App() {
       <main>
         <Hero />
         <WorkGallery category={filter.category} sub={filter.sub} onFilter={changeFilter} onOpen={open} />
-        {calcSub && <PriceCalculator sub={calcSub} onSubChange={setCalcSub} />}
+        {calcSub && (
+          <PriceCalculator
+            sub={calcSub}
+            item={calcItem}
+            onSubChange={(s) => {
+              setCalcSub(s);
+              setCalcItem(null);
+            }}
+          />
+        )}
         <Categories onSelect={selectAndScroll} />
         <Printing />
         <Materials />
