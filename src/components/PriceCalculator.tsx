@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Calculator, Check, Minus, Plus, TrendingDown } from 'lucide-react';
 import { useCatalog } from '../data/catalog';
 import type { Category, Subcategory } from '../data/categories';
-import { GST_RATE, pricingFor, type PricedProduct, type PriceOption, type Tier } from '../data/pricing';
+import { defaultGstFor, pricingFor, type PricedProduct, type PriceOption, type Tier } from '../data/pricing';
 import { calculate, formatINR } from '../lib/price';
 import { formatNumber, imageUrl, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
@@ -112,6 +112,8 @@ function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: 
   const option = product.options.find((o) => o.id === optionId) ?? product.options[0];
   const isArea = (option.unit ?? product.unit) === 'sqft';
   const isCustom = !!option.custom;
+  // GST: the item's own rate from the admin, else the category default (5% t-shirts, 18% others).
+  const gstRate = option.gstRate ?? defaultGstFor(meta?.category);
   const budget = Math.max(0, Number(budgetText) || 0);
   const minQty = minFor(option);
 
@@ -125,7 +127,7 @@ function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: 
   const hasPrice = !isCustom || budget > 0;
 
   const priceOption = isCustom ? { ...option, tiers: [[1, budget]] as Tier[] } : option;
-  const quote = useMemo(() => calculate(product, priceOption, addons, Math.max(qty, 0), size), [product, option, budget, addons, qty, size.w, size.h]); // eslint-disable-line react-hooks/exhaustive-deps
+  const quote = useMemo(() => calculate(product, priceOption, addons, Math.max(qty, 0), size, gstRate), [product, option, budget, addons, qty, size.w, size.h, gstRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const unitLabel = isArea ? 'sq ft' : 'pc';
   const chosenAddons = (product.addons ?? []).filter((a) => addons.includes(a.id));
@@ -137,7 +139,7 @@ function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: 
     if (qty < minFor(o)) setQtyText(String(minFor(o)));
   };
 
-  const totalText = formatINR(GST_RATE ? quote.total : quote.subtotal);
+  const totalText = formatINR(gstRate ? quote.total : quote.subtotal);
   const message = [
     `Hi ${site.name}, I'd like to order:`,
     '',
@@ -149,13 +151,13 @@ function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: 
     ...(isCustom
       ? [
           budget > 0 ? `*Budget per piece:* ${formatINR(budget)}${quote.addonRate ? ` + extras ${formatINR(quote.addonRate)}` : ''}` : '*Budget:* Please suggest options',
-          budget > 0 ? `*Estimated budget:* ${totalText}${GST_RATE ? ` incl. ${GST_RATE}% GST` : ''}` : null,
+          budget > 0 ? `*Estimated budget:* ${totalText}${gstRate ? ` incl. ${gstRate}% GST` : ''}` : null,
         ]
       : [
           isArea ? `*Rate:* ${formatINR(quote.baseRate + quote.addonRate)} per sq ft` : null,
           `*Price per piece:* ${formatINR(quote.pricePerPiece)}`,
           `*Subtotal:* ${formatINR(quote.subtotal)}`,
-          GST_RATE ? `*GST (${GST_RATE}%):* ${formatINR(quote.gst)}` : null,
+          gstRate ? `*GST (${gstRate}%):* ${formatINR(quote.gst)}` : null,
           `*Estimated total:* ${totalText}`,
         ]),
     '',
@@ -329,7 +331,7 @@ function CalcBody({ sub, product, initialOption }: { sub: Subcategory; product: 
             <div><dt>Rate</dt><dd>{formatINR(quote.baseRate)} + {formatINR(quote.addonRate)} extras</dd></div>
           )}
           <div><dt>Subtotal</dt><dd>{valid && hasPrice ? formatINR(quote.subtotal) : '—'}</dd></div>
-          {GST_RATE > 0 && <div><dt>GST ({GST_RATE}%)</dt><dd>{valid && hasPrice ? formatINR(quote.gst) : '—'}</dd></div>}
+          {gstRate > 0 && <div><dt>GST ({gstRate}%)</dt><dd>{valid && hasPrice ? formatINR(quote.gst) : '—'}</dd></div>}
           <div className="calc__total">
             <dt>{isCustom ? 'Estimated budget' : 'Total amount'}</dt>
             <dd>{valid && hasPrice ? totalText : '—'}</dd>

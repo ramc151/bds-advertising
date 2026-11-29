@@ -164,6 +164,7 @@ interface ProductRow {
   price_unit?: string | null;
   min_qty?: number | null;
   price_tiers?: { min_qty: number; price: number | string }[] | null;
+  gst_rate?: number | string | null;
 }
 
 const text = (v: string | null | undefined) => (typeof v === 'string' ? v.trim() : '');
@@ -231,6 +232,7 @@ function toProduct(r: ProductRow): Product {
     summary: text(r.summary),
     featured: r.featured,
     ...priceFields(r),
+    gstRate: r.gst_rate != null && r.gst_rate !== '' && Number(r.gst_rate) >= 0 ? Number(r.gst_rate) : undefined,
   };
 }
 

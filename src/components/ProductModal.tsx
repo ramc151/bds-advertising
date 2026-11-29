@@ -5,6 +5,7 @@ import { useCatalog } from '../data/catalog';
 import { formatNumber, imageSrcSet, imageUrl, mailtoLink, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
 import { formatINR } from '../lib/price';
+import { defaultGstFor } from '../data/pricing';
 
 /** "₹160 / pc · ₹135 from 500 pcs" — empty when the item has no price. */
 function priceText(p: Product): string | undefined {
@@ -14,7 +15,7 @@ function priceText(p: Product): string | undefined {
   return [
     `${formatINR(p.price)} / ${per}`,
     best ? `${formatINR(best.price)} / ${per} from ${formatNumber(best.minQty)} ${p.priceUnit === 'sqft' ? 'sq ft' : 'pcs'}` : '',
-    'excl. GST',
+    `excl. ${p.gstRate ?? defaultGstFor(p.category)}% GST`,
   ]
     .filter(Boolean)
     .join(' · ');

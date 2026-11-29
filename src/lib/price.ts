@@ -1,5 +1,4 @@
 import type { PricedProduct, PriceOption, Tier } from '../data/pricing';
-import { GST_RATE } from '../data/pricing';
 
 /** Last tier whose minimum is reached (falls back to the first tier). */
 export function tierFor(tiers: Tier[], measure: number): { tier: Tier; index: number } {
@@ -34,6 +33,7 @@ export function calculate(
   addonIds: string[],
   qty: number,
   size: { w: number; h: number },
+  gstRate: number,
 ): Quote {
   const unit = option.unit ?? product.unit;
   const areaPerPiece = unit === 'sqft' ? Math.max(0, size.w) * Math.max(0, size.h) : 1;
@@ -45,7 +45,7 @@ export function calculate(
   const baseRate = tier[1];
   const pricePerPiece = (baseRate + addonRate) * areaPerPiece;
   const subtotal = round2(pricePerPiece * qty);
-  const gst = round2((subtotal * GST_RATE) / 100);
+  const gst = round2((subtotal * gstRate) / 100);
 
   const nextTier = option.tiers[index + 1];
   const next = nextTier

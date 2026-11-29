@@ -44,6 +44,8 @@ export interface Product {
   minQty?: number;
   /** Bulk prices: from this quantity (or total sq ft) the price is lower. */
   priceTiers?: { minQty: number; price: number }[];
+  /** GST % for this item (set in the admin). Empty = category default. */
+  gstRate?: number;
 }
 
 const u = (id: string) => `https://images.unsplash.com/${id}`;

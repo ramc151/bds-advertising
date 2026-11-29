@@ -33,6 +33,8 @@ export interface PriceOption {
   unit?: 'pcs' | 'sqft';
   /** Minimum pieces for this option (items priced in the admin). */
   minQty?: number;
+  /** GST % for this option (items priced in the admin). */
+  gstRate?: number;
 }
 
 export interface PriceAddon {
@@ -56,8 +58,10 @@ export interface PricedProduct {
   sizePresets?: { w: number; h: number }[];
 }
 
-/** GST % added on top of the price. Set to 0 to hide GST. */
-export const GST_RATE = 18;
+/** Default GST % — used when an item has no GST set in the admin. */
+export const DEFAULT_GST = 18;
+/** GST for built-in prices / items without a GST: 5% for t-shirts, 18% for everything else. */
+export const defaultGstFor = (category: string | undefined) => (category === 'tshirts' ? 5 : DEFAULT_GST);
 
 export const pricing: Partial<Record<Subcategory, PricedProduct>> = {
   // ───────────── BAGS ─────────────
@@ -367,7 +371,7 @@ function itemOption(p: Product): PriceOption {
   const minQty = p.minQty ?? 1;
   // For per-piece items the first tier starts at the minimum order; for sq ft it starts at 1 sq ft.
   const tiers: Tier[] = [[unit === 'sqft' ? 1 : minQty, p.price!], ...(p.priceTiers ?? []).map((t): Tier => [t.minQty, t.price])];
-  return { id: p.id, label: p.gsm ? `${p.title} · ${p.gsm}` : p.title, tiers, unit, minQty };
+  return { id: p.id, gstRate: p.gstRate, label: p.gsm ? `${p.title} · ${p.gsm}` : p.title, tiers, unit, minQty };
 }
 
 /**
