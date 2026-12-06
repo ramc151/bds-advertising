@@ -1,8 +1,39 @@
+import { useState } from 'react';
 import { ArrowRight, Calculator } from 'lucide-react';
+import { fallbackSite } from '../config/site';
 import { useCatalog } from '../data/catalog';
 import { compactNumber, imageSrcSet, imageUrl, whatsappLink } from '../lib/utils';
 import { WhatsAppIcon } from './BrandIcons';
 
+
+interface HeroImgProps {
+  src: string;
+  /** Built-in image used if src fails to load (e.g. deleted from Cloudinary). */
+  fallback: string;
+  w: number;
+  h: number;
+  widths: number[];
+  sizes: string;
+  priority?: boolean;
+}
+
+function HeroImg({ src, fallback, w, h, widths, sizes, priority }: HeroImgProps) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const url = failed === src && fallback !== src ? fallback : src;
+  return (
+    <img
+      key={url}
+      src={imageUrl(url, w, h)}
+      srcSet={imageSrcSet(url, widths, h / w)}
+      sizes={sizes}
+      alt=""
+      fetchPriority={priority ? 'high' : undefined}
+      width={w}
+      height={h}
+      onError={() => setFailed(src)}
+    />
+  );
+}
 
 export function Hero() {
   const { site, products, subcategories } = useCatalog();
@@ -63,21 +94,13 @@ export function Hero() {
 
         <div className="hero__art" aria-hidden="true">
           <figure className="hero__img hero__img--main">
-            <img
-              src={imageUrl(heroImages.main, 720, 900)}
-              srcSet={imageSrcSet(heroImages.main, [480, 720, 1000], 1.25)}
-              sizes="(max-width: 960px) 60vw, 34vw"
-              alt=""
-              fetchPriority="high"
-              width={720}
-              height={900}
-            />
+            <HeroImg src={heroImages.main} fallback={fallbackSite.heroImages[0]} w={720} h={900} widths={[480, 720, 1000]} sizes="(max-width: 960px) 60vw, 34vw" priority />
           </figure>
           <figure className="hero__img hero__img--top">
-            <img src={imageUrl(heroImages.top, 420, 420)} srcSet={imageSrcSet(heroImages.top, [300, 420, 640], 1)} sizes="(max-width: 960px) 36vw, 18vw" alt="" width={420} height={420} />
+            <HeroImg src={heroImages.top} fallback={fallbackSite.heroImages[1]} w={420} h={420} widths={[300, 420, 640]} sizes="(max-width: 960px) 36vw, 18vw" />
           </figure>
           <figure className="hero__img hero__img--bottom">
-            <img src={imageUrl(heroImages.bottom, 420, 420)} srcSet={imageSrcSet(heroImages.bottom, [300, 420, 640], 1)} sizes="(max-width: 960px) 36vw, 18vw" alt="" width={420} height={420} />
+            <HeroImg src={heroImages.bottom} fallback={fallbackSite.heroImages[2]} w={420} h={420} widths={[300, 420, 640]} sizes="(max-width: 960px) 36vw, 18vw" />
           </figure>
           <div className="hero__badge">
             <strong>{compactNumber(units)}</strong>

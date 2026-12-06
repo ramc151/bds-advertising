@@ -46,3 +46,11 @@ export function compactNumber(n: number): string {
 export function scrollToId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+/** Logo URL: resized to fit inside w×h without cropping (Cloudinary); other images unchanged. */
+export function logoUrl(src: string, width: number, height: number): string {
+  if (/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(src)) {
+    return src.replace('/image/upload/', `/image/upload/f_auto,q_auto,c_fit,w_${width},h_${height}/`);
+  }
+  return src;
+}

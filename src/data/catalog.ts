@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { fallbackSite, type SiteConfig } from '../config/site';
 import { fallbackCategories, fallbackSubcategories, type CategoryInfo, type SubcategoryMeta } from './categories';
 import { fallbackProducts, type Product } from './products';
+import { fallbackClients, type Client } from './clients';
 
 /**
  * ─────────────────────────────────────────────────────────────
@@ -26,6 +27,8 @@ export interface Catalog {
   categories: CategoryInfo[];
   subcategories: SubcategoryMeta[];
   products: Product[];
+  /** Companies shown in the "Our clients" section (logo + name). */
+  clients: Client[];
   categoryLabels: Record<string, string>;
   categoryOrder: string[];
   categoryById: Record<string, CategoryInfo>;
@@ -35,6 +38,7 @@ export interface Catalog {
 }
 
 interface RawCatalog {
+  clients?: Client[];
   site: SiteConfig;
   categories: CategoryInfo[];
   subcategories: SubcategoryMeta[];
@@ -59,6 +63,7 @@ function build(raw: RawCatalog, source: Catalog['source']): Catalog {
   const productMap = new Map(products.map((p) => [p.id, p]));
   return {
     site: raw.site,
+    clients: raw.clients ?? [],
     categories: raw.categories,
     subcategories,
     products,
@@ -72,7 +77,7 @@ function build(raw: RawCatalog, source: Catalog['source']): Catalog {
 }
 
 const builtIn = build(
-  { site: fallbackSite, categories: fallbackCategories, subcategories: fallbackSubcategories, products: fallbackProducts },
+  { site: fallbackSite, categories: fallbackCategories, subcategories: fallbackSubcategories, products: fallbackProducts, clients: fallbackClients },
   'built-in',
 );
 
@@ -281,14 +286,23 @@ export function loadCatalog(): Promise<void> {
         get<SubcategoryRow[]>('subcategories?select=id,category_id,label,blurb,moq,gsm,sizes,lead_time&is_active=eq.true&order=sort_order.asc,label.asc', controller.signal),
         get<ProductRow[]>('products?select=*&is_published=eq.true&order=sort_order.asc,created_at.desc', controller.signal),
       ]);
+      // Clients are optional: if the table isn't set up yet, the rest still loads.
+      const clientRows = await get<{ name: string; logo: { url?: string } | null }[]>(
+        'clients?select=name,logo&is_active=eq.true&order=sort_order.asc,created_at.asc',
+        controller.signal,
+      ).catch(() => null);
+      const clients: Client[] = clientRows
+        ? clientRows.filter((c) => text(c.name)).map((c) => ({ name: text(c.name), logo: text(c.logo?.url) || undefined }))
+        : fallbackClients;
 
       const site = mergeSite(siteRows[0]);
       // An empty database (not set up yet) keeps the built-in catalog but still uses remote business details.
       const raw: RawCatalog =
         cats.length === 0
-          ? { site, categories: fallbackCategories, subcategories: fallbackSubcategories, products: fallbackProducts }
+          ? { site, clients, categories: fallbackCategories, subcategories: fallbackSubcategories, products: fallbackProducts }
           : {
               site,
+              clients,
               categories: cats.map((c) => ({ id: c.id, label: c.label, lead: text(c.lead), icon: text(c.icon) || 'package' })),
               subcategories: subs.map((s) => ({
                 id: s.id,

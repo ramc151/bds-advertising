@@ -6,7 +6,7 @@ import { Logo, WhatsAppIcon } from './BrandIcons';
 
 const links = [
   { href: '#work', label: 'Our Work' },
-  { href: '#price', label: 'Price Calculator' },
+  { href: '#price', label: 'Prices' },
   { href: '#categories', label: 'Categories' },
   { href: '#printing', label: 'Printing' },
   { href: '#materials', label: 'GSM & MOQ' },
@@ -15,7 +15,9 @@ const links = [
 ];
 
 export function Header() {
-  const { site } = useCatalog();
+  const { site, clients } = useCatalog();
+  // "Clients" link only when the section has something to show.
+  const navLinks = clients.length ? [links[0], { href: '#clients', label: 'Clients' }, ...links.slice(1)] : links;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -40,6 +42,7 @@ export function Header() {
   }, [open]);
 
   return (
+    <>
     <header className={`header${scrolled ? ' header--scrolled' : ''}`}>
       <div className="container header__inner">
         <a href="#top" className="header__logo" aria-label={`${site.name} — home`} onClick={() => setOpen(false)}>
@@ -47,7 +50,7 @@ export function Header() {
         </a>
 
         <nav className="header__nav" aria-label="Main">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <a key={l.href} href={l.href}>{l.label}</a>
           ))}
         </nav>
@@ -76,10 +79,13 @@ export function Header() {
           </button>
         </div>
       </div>
+    </header>
 
-      <div id="mobile-menu" className={`mobile-menu${open ? ' is-open' : ''}`} hidden={!open}>
+    {/* Outside <header>: the header's backdrop blur would otherwise turn it into the
+        containing block for this fixed panel and squash the menu to zero height. */}
+    <div id="mobile-menu" className={`mobile-menu${open ? ' is-open' : ''}`} hidden={!open}>
         <nav aria-label="Mobile">
-          {links.map((l) => (
+          {navLinks.map((l) => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)}>{l.label}</a>
           ))}
         </nav>
@@ -91,7 +97,7 @@ export function Header() {
             <Phone size={18} /> Call {site.phoneDisplay}
           </a>
         </div>
-      </div>
-    </header>
+    </div>
+    </>
   );
 }

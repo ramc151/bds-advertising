@@ -7,6 +7,7 @@ import { ProductModal } from './components/ProductModal';
 import { Printing, Materials, Process, WhyUs, FAQ } from './components/InfoSections';
 import { Contact } from './components/Contact';
 import { PriceCalculator } from './components/PriceCalculator';
+import { Clients } from './components/Clients';
 import { Footer, WhatsAppFab } from './components/Footer';
 import type { Product } from './data/products';
 import { loadCatalog, useCatalog } from './data/catalog';
@@ -111,7 +112,7 @@ export default function App() {
   // Gentle reveal-on-scroll for section content.
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const els = document.querySelectorAll('.section__head, .cat-group, .method, .step, .why > *, .faq__list, .contact > *, .flex-guide, .moq');
+    const els = document.querySelectorAll('.section__head, .clients__grid, .cat-group, .method, .step, .why > *, .faq__list, .contact > *, .flex-guide, .moq');
     const io = new IntersectionObserver(
       (entries) =>
         entries.forEach((e) => {
@@ -136,6 +137,7 @@ export default function App() {
       <main>
         <Hero />
         <WorkGallery category={filter.category} sub={filter.sub} onFilter={changeFilter} onOpen={open} />
+        <Clients />
         {calcSub && (
           <PriceCalculator
             sub={calcSub}

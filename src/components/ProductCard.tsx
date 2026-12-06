@@ -24,6 +24,14 @@ export function ProductCard({ product, onOpen }: Props) {
             decoding="async"
             width={600}
             height={720}
+            onError={(e) => {
+              // Missing image (e.g. deleted from Cloudinary) → neutral placeholder.
+              const img = e.currentTarget;
+              if (!img.src.endsWith('/placeholder.svg')) {
+                img.removeAttribute('srcset');
+                img.src = '/placeholder.svg';
+              }
+            }}
           />
           <span className="card__tag">{subcategoryById[product.subcategory]?.label}</span>
           {photoCount > 1 && (
